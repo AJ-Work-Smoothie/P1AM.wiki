@@ -2,8 +2,16 @@ SPI should be able to be used by other devices while using the P1AM and accompan
 
 > **Note** || **`int` on SAMD21 boards has a length of 4 bytes.**
 
-To the best of my understanding so far, the sign on process follows this sequence: 
+To the best of my understanding so far, the sign on process follows this sequence: *line numbers are added for convenience*
 
-1. *L76 of P1AM.cpp* `slots = spiSendRecvByte(DUMMY);` -> `0xFF` is sent to the base controller, which runs its own code and responds with the number of modules and assigns it to slots. 
-2. *L99* `spiSendRecvBuf(modules.byteArray,slots*4,1);` -> Then we send a buffer of `4*slots` into the `spiSendRecvBuf` function so it can fill that buffer with a byte array of 4 for each module, which needs to match an entry in the struct `moduleProps` in `Module_List.h`
-3. 
+1. In *Module_List.h -->L28* we have a structure defined, and an array of `moduleProps` objects created called `mdb[]`. This contains all the information regarding the modules, their ID numbers, input/output bytes, string name etc.
+2. At the beginning of `P1AM::init()` we have all the same variables that were in `moduleProps` created except; `union moduleIDs` is used to create a `byte` & `int` pointer that will eventually become an array, and will convert bytes received from SPI into integers. 
+3. *L76 of P1AM.cpp->* `slots = spiSendRecvByte(DUMMY);` // `0xFF` is sent to the base controller, which runs its own code and responds with the number of modules and assigns it to slots.
+4. *L95-96->* `modules.IDs = (uint32_t *)malloc(4*slots);` & `modules.byteArray = (uint8_t *)malloc(4*slots);` // reserves memory for the module IDs. 
+5. *L99->* `spiSendRecvBuf(modules.byteArray,slots*4,1);` // Then we send a byte buffer of `4*slots` into the `spiSendRecvBuf` function so it can fill that buffer with a byte array of 4 for each module.
+6. `modules.byteArray` should now be filled with the IDs of each module, each having a unique ID that is 4 bytes long.
+7. *L104->* `while (modules.IDs[i] != mdb[dbLoc].moduleID)` // The first thing to understand here is that we are converting the 4 stored bytes in `modules.byteArray` into an int simply by calling `modules.IDs` because they were created using `union`. So if we read up to as many slots as we have, we'll get back the 4 byte (`int`) ID value of each slot.  
+
+Now that we understand how each module signs on, it's time do some modifying so that we can add our own SPI module. 
+
+1. Slkdjf 
