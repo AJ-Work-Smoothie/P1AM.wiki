@@ -1,5 +1,7 @@
 SPI should be able to be used by other devices while using the P1AM and accompanying modules. Each time the P1 communicates with the base controller, it begins SPI, does a transaction, then ends SPI. The SPI bus is now free to talk to other things. Indeed, you can use it to communicate with other devices, however there is a problem. Any other device you add to the SPI line cannot pass `P1AM::init()`. I've only gotten SPI to work with my other devices if I power them up *after* the P1AM modules sign on; this of course is problematic. **Obviously "NO" isn't an answer. Let's fix this.**
 
+### How P1 modules sign-on
+
 > **Note** || **`int` on SAMD21 boards has a length of 4 bytes.**
 
 To the best of my understanding so far, the sign on process follows this sequence: *line numbers are added for convenience*
@@ -14,4 +16,8 @@ To the best of my understanding so far, the sign on process follows this sequenc
 
 Now that we understand how each module signs on, it's time do some modifying so that we can add our own SPI module. 
 
-1. Slkdjf 
+### Modifying the code for our own module
+
+1. In *Module_List.h* let's create another module entry for our DIY module, mine will be called VVOM for Variable Voltage Output Module(arbitrary). My module will have 4 channels that will output voltage anywhere from 1.5V to 22V. We're going to find that `moduleProps` struct and insert this line:
+`{0x0A051417, 0, 0, 0, 0, 0, 0, 0, "P1-VVOM"},	//P1-VVOM`. The address of my module is simply today's date (arbitrary). The rest of the parameter are 0, because they will be unused by anything in the P1AM library. 
+2. The next thing to do is figure out how to add our module to slot count. The slot count currently comes from the base module via an SPI request. We can't tell the base module we have more modules, but we can simply add + 1 to the slot count. Slot count is how many slots there are and is NOT 0 indexed. 
